@@ -1,0 +1,244 @@
+{
+  "cuerpo": {
+    "file": "jonathan_cuerpo.png",
+    "anchor": [
+      194,
+      553
+    ],
+    "mouth": [
+      194,
+      170
+    ],
+    "factor": 1.0,
+    "size": [
+      394,
+      1114
+    ],
+    "crop": [
+      227,
+      97,
+      621,
+      1211
+    ]
+  },
+  "like": {
+    "file": "jonathan_like.png",
+    "anchor": [
+      197,
+      553
+    ],
+    "mouth": [
+      197,
+      166
+    ],
+    "factor": 1.0,
+    "size": [
+      397,
+      1114
+    ],
+    "crop": [
+      224,
+      97,
+      621,
+      1211
+    ]
+  },
+  "tiznado": {
+    "file": "jonathan_tiznado.png",
+    "anchor": [
+      203,
+      620
+    ],
+    "mouth": [
+      203,
+      249
+    ],
+    "factor": 1.0,
+    "size": [
+      403,
+      1184
+    ],
+    "crop": [
+      218,
+      30,
+      621,
+      1214
+    ]
+  },
+  "celestial": {
+    "file": "jonathan_celestial.png",
+    "anchor": [
+      139,
+      311
+    ],
+    "mouth": [
+      139,
+      145
+    ],
+    "factor": 2.2267206477732793,
+    "size": [
+      276,
+      569
+    ],
+    "crop": [
+      86,
+      30,
+      362,
+      599
+    ]
+  },
+  "fuego": {
+    "file": "jonathan_fuego.png",
+    "anchor": [
+      117,
+      248
+    ],
+    "mouth": [
+      155,
+      100
+    ],
+    "factor": 2.2821576763485476,
+    "size": [
+      350,
+      490
+    ],
+    "crop": [
+      475,
+      112,
+      825,
+      602
+    ]
+  },
+  "hielo": {
+    "file": "jonathan_hielo.png",
+    "anchor": [
+      148,
+      294
+    ],
+    "mouth": [
+      148,
+      123
+    ],
+    "factor": 2.208835341365462,
+    "size": [
+      285,
+      547
+    ],
+    "crop": [
+      76,
+      672,
+      361,
+      1219
+    ]
+  },
+  "rayo": {
+    "file": "jonathan_rayo.png",
+    "anchor": [
+      123,
+      307
+    ],
+    "mouth": [
+      123,
+      147
+    ],
+    "factor": 2.2,
+    "size": [
+      261,
+      556
+    ],
+    "crop": [
+      500,
+      653,
+      761,
+      1209
+    ]
+  },
+  "vomito_1": {
+    "file": "jonathan_vomito_1.png",
+    "anchor": [
+      145,
+      245
+    ],
+    "mouth": [
+      137,
+      111
+    ],
+    "factor": 2.2,
+    "size": [
+      386,
+      286
+    ],
+    "crop": [
+      40,
+      206,
+      424,
+      490
+    ]
+  },
+  "vomito_2": {
+    "file": "jonathan_vomito_2.png",
+    "anchor": [
+      162,
+      237
+    ],
+    "mouth": [
+      154,
+      86
+    ],
+    "factor": 2.2,
+    "size": [
+      364,
+      392
+    ],
+    "crop": [
+      424,
+      242,
+      786,
+      632
+    ]
+  },
+  "vomito_3": {
+    "file": "jonathan_vomito_3.png",
+    "anchor": [
+      160,
+      203
+    ],
+    "mouth": [
+      152,
+      108
+    ],
+    "factor": 2.2,
+    "size": [
+      332,
+      277
+    ],
+    "crop": [
+      67,
+      654,
+      397,
+      929
+    ]
+  },
+  "vomito_4": {
+    "file": "jonathan_vomito_4.png",
+    "anchor": [
+      157,
+      204
+    ],
+    "mouth": [
+      172,
+      94
+    ],
+    "factor": 2.2,
+    "size": [
+      277,
+      258
+    ],
+    "crop": [
+      554,
+      632,
+      829,
+      888
+    ]
+  }
+}

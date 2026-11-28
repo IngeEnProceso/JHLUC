@@ -5,6 +5,12 @@ import math
 from structures import Cola, ColaCircular
 from data.ingredientes import ingredientes
 from game import calcular_propiedades, calcular_puntuacion
+from reacciones import ReaccionVisual, BancoReacciones
+from config_visual import (ASSETS_DIR, SPRITES_MANIFEST, DESTROYED_BAR, BAR_Y, UI_Y,
+                           DESTROYED_TOP_SOURCE_Y, DESTROYED_UI_SOURCE_Y,
+                           CHARACTER_X, CHARACTER_Y, CHARACTER_SCALE, MOUTH_OFFSET_X, MOUTH_OFFSET_Y)
+from iluminacion import RitmoMusical, LucesBar
+from logica_reacciones import elegir_reaccion, estado_batido, BATIDO_NORMAL_MS, SOBREBATIDO_MS
 
 pygame.init()
 pygame.mixer.music.set_volume(0.2)
@@ -13,7 +19,10 @@ pygame.mixer.music.set_volume(0.2)
 WIDTH = 1000
 HEIGHT = 563
 
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
+try:
+    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE)
+except pygame.error:
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Jonathan Hasta La Ultima Copa")
 
 # BOTONES
@@ -23,8 +32,11 @@ botones = {
     "servir": pygame.Rect(664, 460, 240, 70)
 }
 
-boton_surface = pygame.Surface((240, 70), pygame.SRCALPHA)
-boton_surface.fill((0, 255, 0, 0))
+# Duración de la respuesta visual tras un clic o una tecla.
+BOTON_PRESION_MS = 170
+botones_pulsados_hasta = {nombre: 0 for nombre in botones}
+texto_hud = pygame.font.Font(None, 23)
+texto_hud_pequeno = pygame.font.Font(None, 20)
 
 clock = pygame.time.Clock()
 
@@ -33,13 +45,13 @@ if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys._MEIPASS)
 else:
     BASE_DIR = Path(__file__).resolve().parent
-BACKGROUND_DIR = BASE_DIR / "assets" / "backgrounds"
-BOTTLES_DIR = BASE_DIR / "assets" / "bottles"
-MUSIC_DIR = BASE_DIR / "assets" / "music"
+BACKGROUND_DIR = ASSETS_DIR / "backgrounds"
+BOTTLES_DIR = ASSETS_DIR / "bottles"
+MUSIC_DIR = ASSETS_DIR / "music"
 
 # Cargar icono de la ventana
 icon = pygame.image.load(
-    BASE_DIR / "assets" / "logo.png"
+    ASSETS_DIR / "logo.png"
 ).convert_alpha()
 
 # Establecer icono
@@ -53,79 +65,65 @@ background = pygame.transform.scale(
     background, (WIDTH, HEIGHT)
 )
 
-# Capa de iluminación
-light_surface = pygame.Surface((WIDTH, HEIGHT))
-
-# Nivel de oscuridad (0 = sin oscuridad, 255 = negro)
-darkness = 50
-
-# Colores de iluminación
-# Colores de iluminación
-light_colors = [
-    (255, 0, 0),       # Rojo
-    (0, 255, 0),       # Verde
-    (120, 0, 255),     # Morado
-    (0, 0, 120),       # Azul oscuro
-    (255, 0, 150)      # Rosa
-]
-
-current_color = 0
-next_color = 1
-
-light_progress = 0
-
-light_speed = 5
-light_intensity = 70
+# La iluminación original del fondo es permanente. Los efectos son aditivos.
+ritmo_musical = RitmoMusical(MUSIC_DIR / "rhythm.json")
+luces_bar = LucesBar()
 
 # =====================================
 # CARGAR BARTENDER
 # =====================================
 
-bartender = pygame.image.load(
-    BASE_DIR / "assets" / "characters" / "Jonathan.png"
-).convert_alpha()
+# Configuración de rutas, escala, cintura y boca: config_visual.py.
+# El recurso antiguo se usa exclusivamente si falta el PNG base.
+try:
+    bartender = pygame.transform.scale(pygame.image.load(
+        ASSETS_DIR / "characters" / "Jonathan.png").convert_alpha(), (300, 277))
+except (OSError, pygame.error):
+    bartender = pygame.Surface((1,1),pygame.SRCALPHA)
+# Rectángulo clásico del servicio: se conserva para restaurar exactamente
+# la animación previa de agarrar la copa y beberla.
+bartender_rect = bartender.get_rect(topleft=(705, 104))
+try:
+    bartender_frames = [
+        pygame.image.load(ASSETS_DIR / "characters" / "Jonathan1.png").convert_alpha(),
+        pygame.image.load(ASSETS_DIR / "characters" / "Jonathan2.png").convert_alpha(),
+        pygame.image.load(ASSETS_DIR / "characters" / "Jonathan3.png").convert_alpha(),
+    ]
+    bartender_frames = [pygame.transform.scale(img, (300, 277)) for img in bartender_frames]
+except (OSError, pygame.error):
+    bartender_frames = [bartender, bartender, bartender]
+banco_reacciones = BancoReacciones(ASSETS_DIR, fallback=bartender, manifest=SPRITES_MANIFEST)
 
-bartender = pygame.transform.smoothscale(
-    bartender, (300, 277)
-)
-
-bartender_rect = bartender.get_rect(
-    topleft=(705, 104)
-)
-
-bartender_frames = [
-    pygame.image.load(
-        BASE_DIR / "assets" / "characters" / "Jonathan1.png"
-    ).convert_alpha(),
-
-    pygame.image.load(
-        BASE_DIR / "assets" / "characters" / "Jonathan2.png"
-    ).convert_alpha(),
-
-    pygame.image.load(
-        BASE_DIR / "assets" / "characters" / "Jonathan3.png"
-    ).convert_alpha()
-]
-
-bartender_frames = [
-    pygame.transform.smoothscale(imagen, (300, 277))
-    for imagen in bartender_frames
-]
+# Separar el fondo de su mostrador y UI sin modificar sus píxeles originales.
+barra_normal = background.subsurface((0,BAR_Y,WIDTH,HEIGHT-BAR_Y)).copy()
+try:
+    source = pygame.image.load(str(DESTROYED_BAR)).convert()
+    sw,sh=source.get_size()
+    sy=min(sh-2,max(1,round(DESTROYED_TOP_SOURCE_Y*sh/768)))
+    ey=min(sh,max(sy+1,round(DESTROYED_UI_SOURCE_Y*sh/768)))
+    background_destroyed=background.copy()
+    background_destroyed.blit(pygame.transform.scale(source.subsurface((0,0,sw,sy)),(WIDTH,BAR_Y)),(0,0))
+    background_destroyed.blit(pygame.transform.scale(source.subsurface((0,sy,sw,ey-sy)),(WIDTH,UI_Y-BAR_Y)),(0,BAR_Y))
+    barra_destruida=background_destroyed.subsurface((0,BAR_Y,WIDTH,HEIGHT-BAR_Y)).copy()
+except (OSError, pygame.error) as exc:
+    print("Fondo destruido no disponible; se conservará el normal:",exc)
+    background_destroyed=background
+    barra_destruida=barra_normal
 
 sonido_batido = pygame.mixer.Sound(
-    BASE_DIR / "assets" / "effects" / "shake.mp3"
+    ASSETS_DIR / "effects" / "shake.mp3"
 )
 
 sonido_servir = pygame.mixer.Sound(
-    BASE_DIR / "assets" / "effects" / "bloxy-cola.mp3"
+    ASSETS_DIR / "effects" / "bloxy-cola.mp3"
 )
 
 sonido_vertido = pygame.mixer.Sound(
-    BASE_DIR / "assets" / "effects" / "pour.mp3"
+    ASSETS_DIR / "effects" / "pour.mp3"
 )
 
 bafle = pygame.image.load(
-    BASE_DIR / "assets" / "Bafle.png"
+    ASSETS_DIR / "Bafle.png"
 ).convert_alpha()
 
 # Dimensiones originales de visualización
@@ -201,7 +199,7 @@ bottle_rects = []
 for name, x, y, width, height in bottle_data:
 
     image = pygame.image.load(
-        BOTTLES_DIR / f"{name}.png"
+        BOTTLES_DIR / ("carinoso.png" if name == "cariñoso" else f"{name}.png")
     ).convert_alpha()
 
     image = pygame.transform.smoothscale(
@@ -235,6 +233,13 @@ rodaja_limon = pygame.image.load(
 rodaja_limon = pygame.transform.smoothscale(
     rodaja_limon, (28, 28)
 )
+
+# Copa existente: durante el servicio asciende hasta la boca del nuevo sprite.
+try:
+    copa_servicio = pygame.image.load(BOTTLES_DIR / "Copa.png").convert_alpha()
+    copa_servicio = pygame.transform.scale(copa_servicio,(42,64))
+except (OSError, pygame.error):
+    copa_servicio = coctelera_cerrada
 
 DURACION_CAIDA = 400
 
@@ -278,7 +283,9 @@ DURACION_REGRESO = 350
 animacion_batido = None
 mezcla_batida = False
 
-DURACION_BATIDO = 2000
+DURACION_BATIDO = BATIDO_NORMAL_MS
+# Identifica qué dispositivo sostiene BATIR; liberar uno no cancela el otro.
+fuentes_batido = set()
 
 ESCALA_SELECCION = 1.25
 ESCALA_VERTIDO = 1.45
@@ -289,6 +296,8 @@ PUNTO_LIQUIDO = (617, 345)
 
 animacion_servir = None
 servicio_completado = False
+animacion_reaccion = None
+puntuacion_ultima_mezcla = None
 
 COCTELERA_X_INICIAL = 573
 COCTELERA_X_SERVIR = 820
@@ -303,7 +312,9 @@ def echar_ingrediente():
 
     global animacion_vertido
 
-    if animacion_vertido is not None:
+    if (animacion_vertido is not None or animacion_batido is not None
+            or animacion_servir is not None or mezcla_batida
+            or servicio_completado or animacion_reaccion is not None):
         return
 
     ingrediente = cola_bebidas.obtener_actual()
@@ -373,8 +384,19 @@ def echar_ingrediente():
     }
 
 def draw_buttons():
-    for boton in botones.values():
-        screen.blit(boton_surface, boton)
+    """Superposición pixel-art sobre los botones que ya existen en fondo.png."""
+    ahora = pygame.time.get_ticks()
+    for nombre, boton in botones.items():
+        if ahora < botones_pulsados_hasta[nombre] or (nombre == "batir" and animacion_batido is not None and fuentes_batido):
+            area = boton.inflate(-12, -13)
+            # Hundimiento de los píxeles originales del botón, no un botón nuevo.
+            original = background.subsurface(area).copy()
+            screen.blit(original, (area.x, area.y + 2))
+            oscurecer = pygame.Surface(area.size, pygame.SRCALPHA)
+            oscurecer.fill((66, 30, 2, 102))
+            screen.blit(oscurecer, area)
+            pygame.draw.rect(screen, (255, 222, 101), area, 2,
+                             border_radius=10)
 
 def dibujar_con_pivote(imagen, escala, angulo, pivote):
 
@@ -570,50 +592,10 @@ def draw_objeto_cayendo():
     screen.blit(objeto, rect)
 
 def draw_lighting():
+    activo = musica_cargada and not musica_pausada
+    pulso = ritmo_musical.pulso(pygame.time.get_ticks(), activo)
+    luces_bar.dibujar(screen, activo, pulso)
 
-    global current_color, next_color, light_progress
-
-    light_progress += light_speed
-
-    if light_progress >= 255:
-
-        light_progress = 0
-        current_color = next_color
-
-        next_color += 1
-
-        if next_color >= len(light_colors):
-            next_color = 0
-
-    # Interpolar colores
-    color1 = light_colors[current_color]
-    color2 = light_colors[next_color]
-
-    r = color1[0] + (color2[0] - color1[0]) * light_progress / 255
-    g = color1[1] + (color2[1] - color1[1]) * light_progress / 255
-    b = color1[2] + (color2[2] - color1[2]) * light_progress / 255
-
-    # Aplicar oscuridad
-    light_surface.fill((darkness, darkness, darkness))
-
-    screen.blit(
-        light_surface,
-        (0, 0),
-        special_flags=pygame.BLEND_RGB_SUB
-    )
-
-    # Aplicar iluminación de colores
-    light_surface.fill((
-        int(r * light_intensity / 255),
-        int(g * light_intensity / 255),
-        int(b * light_intensity / 255)
-    ))
-
-    screen.blit(
-        light_surface,
-        (0, 0),
-        special_flags=pygame.BLEND_RGB_ADD
-    )
 
 def draw_coctelera():
 
@@ -663,77 +645,94 @@ def draw_coctelera():
     )
 
 def draw_bartender():
+    now = pygame.time.get_ticks()
+    if animacion_reaccion is not None:
+        animacion_reaccion.dibujar(screen, bartender, bartender_rect, now)
+        return None
 
-    # Por defecto, Jonathan está en su posición normal
-    imagen = bartender
-
+    # Restauración exacta de la animación clásica de servicio: solo se revierte
+    # el agarre de la copa, el acercamiento a la boca y la acción de beber.
     if animacion_servir is not None:
-
-        tiempo = (
-            pygame.time.get_ticks()
-            - animacion_servir["inicio"]
-            - DURACION_DESPLAZAMIENTO
-        )
-
+        tiempo = (now - animacion_servir["inicio"] - DURACION_DESPLAZAMIENTO)
+        imagen = bartender
         if 0 <= tiempo < DURACION_SERVICIO:
-
             if tiempo < 400:
                 imagen = bartender_frames[0]
-
             elif tiempo < 900:
                 imagen = bartender_frames[1]
-
             elif tiempo < 3100:
                 imagen = bartender_frames[2]
-
             elif tiempo < 3600:
                 imagen = bartender_frames[1]
-
             else:
                 imagen = bartender_frames[0]
+        screen.blit(imagen, bartender_rect)
+        return None
 
-    screen.blit(imagen, bartender_rect)
+    return banco_reacciones.draw_idle(screen, now, 0)
+
+
+def draw_serving_cup(mouth):
+    if animacion_servir is None or mouth is None:
+        return
+    t=pygame.time.get_ticks()-animacion_servir["inicio"]-DURACION_DESPLAZAMIENTO
+    if t<0:
+        return
+    u=max(0,min(1,t/650))*max(0,min(1,(DURACION_SERVICIO-t)/650))
+    x=COCTELERA_X_SERVIR+20+(mouth[0]-COCTELERA_X_SERVIR-20)*u
+    y=BAR_Y-12+(mouth[1]+16-(BAR_Y-12))*u
+    image=pygame.transform.rotate(copa_servicio, -35*u)
+    screen.blit(image,image.get_rect(center=(round(x),round(y))))
+
 
 def draw_bafle():
+    """Parlante animado mientras se reproduce música, estático en pausa."""
+    reproduciendo = musica_cargada and not musica_pausada
+    pulso = ritmo_musical.pulso(pygame.time.get_ticks(), reproduciendo)
+    escala = 1 + 0.035 * pulso
+    angulo = 0
+    imagen = pygame.transform.smoothscale(bafle_original, (
+        int(BAFLE_WIDTH * escala), int(BAFLE_HEIGHT * escala)))
+    if angulo:
+        imagen = pygame.transform.rotate(imagen, angulo)
+    screen.blit(imagen, imagen.get_rect(center=bafle_rect.center))
+    if reproduciendo:
+        ondas = pygame.Surface((200, 135), pygame.SRCALPHA)
+        for j in range(3):
+            r = 23 + j * 11 + int(7 * pulso)
+            alpha = int((45 + 110 * pulso) * (1 - j * .22))
+            pygame.draw.arc(ondas, (255, 190, 85, alpha), (100-r, 63-r, r*2, r*2), -.8, .8, 2)
+        screen.blit(ondas, (bafle_rect.centerx - 100, bafle_rect.centery - 63))
 
-    # Tiempo transcurrido en segundos
-    time = pygame.time.get_ticks() / 1000
+    # Indicador pixelado: refleja el mismo booleano que controla iluminación.
+    color = (99, 231, 128) if reproduciendo else (222, 107, 100)
+    texto = "MUSICA ON" if reproduciendo else "MUSICA OFF"
+    etiqueta = texto_hud_pequeno.render(texto, False, color)
+    marco = pygame.Rect(62, 286, etiqueta.get_width() + 12, 22)
+    pygame.draw.rect(screen, (31, 28, 27), marco)
+    pygame.draw.rect(screen, color, marco, 1)
+    screen.blit(etiqueta, (marco.x + 6, marco.y + 3))
 
-    # =====================================
-    # ANIMACIÓN DE TAMAÑO
-    # =====================================
 
-    scale = 1 + 0.04 * math.sin(time * 5)
+musica_pausada = False
+musica_cargada = False
+cancion_pendiente = False
 
-    # =====================================
-    # ANIMACIÓN DE ROTACIÓN
-    # =====================================
 
-    angle = 2.5 * math.sin(time * 7)
+def alternar_musica():
+    """Barra espaciadora. No pausa el juego, solo audio y luces."""
+    global musica_pausada, cancion_pendiente
+    musica_pausada = not musica_pausada
+    if musica_pausada:
+        pygame.mixer.music.pause()
+        ritmo_musical.pausar(pygame.time.get_ticks())
+    elif cancion_pendiente or not musica_cargada:
+        cancion_pendiente = False
+        reproducir_siguiente()
+    else:
+        pygame.mixer.music.unpause()
+        ritmo_musical.reanudar(pygame.time.get_ticks())
 
-    # Calcular nuevas dimensiones
-    width = int(BAFLE_WIDTH * scale)
-    height = int(BAFLE_HEIGHT * scale)
-
-    # Redimensionar desde la imagen original
-    bafle_animation = pygame.transform.smoothscale(
-        bafle_original, (width, height)
-    )
-
-    # Rotar imagen
-    bafle_animation = pygame.transform.rotate(
-        bafle_animation, angle
-    )
-
-    # Mantener el centro en la misma posición
-    bafle_animation_rect = bafle_animation.get_rect(
-        center=bafle_rect.center
-    )
-
-    screen.blit(
-        bafle_animation,
-        bafle_animation_rect
-    )
 
 def cargar_canciones():
 
@@ -750,6 +749,7 @@ def cargar_canciones():
         cola_musica.encolar(cancion)
 
 def reproducir_siguiente():
+    global musica_cargada
 
     # Si la cola está vacía, volver a cargar las canciones
     if cola_musica.esta_vacia():
@@ -763,10 +763,18 @@ def reproducir_siguiente():
 
         pygame.mixer.music.load(str(cancion))
         pygame.mixer.music.play()
+        musica_cargada = True
+        ritmo_musical.empezar(cancion.name, pygame.time.get_ticks())
+    else:
+        musica_cargada = False
 
 def iniciar_batido():
     global animacion_batido
 
+    if animacion_vertido is not None or animacion_servir is not None:
+        return
+    if servicio_completado or animacion_reaccion is not None:
+        return
     if len(mezcla) == 0:
         return
 
@@ -774,11 +782,15 @@ def iniciar_batido():
         return
 
     animacion_batido = pygame.time.get_ticks()
-    sonido_batido.play()
+    sonido_batido.play(loops=-1)
 
 def iniciar_servir():
     global animacion_servir
 
+    if animacion_vertido is not None or animacion_batido is not None:
+        return
+    if animacion_reaccion is not None:
+        return
     if not mezcla_batida:
         return
 
@@ -793,6 +805,7 @@ def iniciar_servir():
 def actualizar_servir():
     global animacion_servir
     global servicio_completado, coctelera_x
+    global animacion_reaccion, puntuacion_ultima_mezcla
 
     if animacion_servir is None:
         return
@@ -817,34 +830,41 @@ def actualizar_servir():
 
         print("Animacion ejecutada: Servir")
 
-        mezcla_evaluable = [
-            ingrediente
-            for ingrediente in mezcla
-            if ingrediente != "TasaHielo"
-        ]
-
+        mezcla_evaluable = [ingrediente for ingrediente in mezcla
+                            if ingrediente != "TasaHielo"]
         if mezcla_evaluable:
             propiedades = calcular_propiedades(mezcla_evaluable)
-            puntuacion = calcular_puntuacion(
-                mezcla_evaluable,
-                propiedades
-            )
-
-            print("Propiedades:", propiedades)
-            print("Puntuacion:", round(puntuacion, 2))
+            puntuacion = calcular_puntuacion(mezcla_evaluable, propiedades)
         else:
-            print("No hay ingredientes evaluables.")
-            print("Puntuacion: 0")
+            propiedades = calcular_propiedades([])
+            puntuacion = 0.0
+
+        puntuacion_ultima_mezcla = puntuacion
+        tipo = elegir_reaccion(mezcla, propiedades, puntuacion)
+        animacion_reaccion = ReaccionVisual(tipo, pygame.time.get_ticks(), banco_reacciones)
+        print("Propiedades:", propiedades)
+        print("Puntuación:", round(puntuacion, 2))
+        print("Reacción de Jonathan:", tipo)
+
 
 def actualizar_batido():
-    global animacion_batido, mezcla_batida
+    global animacion_batido, mezcla_batida, animacion_reaccion, servicio_completado, puntuacion_ultima_mezcla
 
     if animacion_batido is None:
         return
 
     tiempo = pygame.time.get_ticks() - animacion_batido
 
-    if tiempo >= DURACION_BATIDO:
+    estado = estado_batido(tiempo, bool(fuentes_batido))
+    if estado == "explosion":
+        sonido_batido.stop()
+        animacion_batido = None
+        servicio_completado = True
+        mezcla_batida = False
+        puntuacion_ultima_mezcla = None
+        animacion_reaccion = ReaccionVisual("explosion", pygame.time.get_ticks(), banco_reacciones)
+        fuentes_batido.clear()
+    elif estado == "listo":
         sonido_batido.stop()
         animacion_batido = None
         mezcla_batida = True
@@ -905,11 +925,13 @@ def draw_liquido():
 
 
 
-def draw_bottles():
+def draw_bottles(shelves=None):
 
     seleccionada = cola_bebidas.obtener_actual()
 
     for i in range(len(bottle_images)):
+        if shelves is not None and (i < 14) != shelves:
+            continue
 
         if (
             animacion_vertido is not None
@@ -941,84 +963,196 @@ def draw_bottles():
             screen.blit(bottle_images[i], bottle_rects[i])
 
 
+def mostrar_resultado():
+    if animacion_reaccion is None:
+        return
+
+    # Dos renglones legibles y discretos, siempre fuera de los botones.
+    zona = pygame.Rect(325, 408, 350, 45)
+    panel = pygame.Surface(zona.size, pygame.SRCALPHA)
+    panel.fill((19, 15, 12, 225))
+    screen.blit(panel, zona)
+    pygame.draw.rect(screen, (242, 184, 84), zona, 1)
+    resultado = texto_hud.render(animacion_reaccion.etiqueta, False,
+                                (255, 203, 104))
+    aviso = texto_hud_pequeno.render(
+        ("Presiona ESC para volver a intentar" if animacion_reaccion.terminada(pygame.time.get_ticks())
+         else "Jonathan está reaccionando..."), False, (255, 234, 188))
+    screen.blit(resultado, resultado.get_rect(center=(zona.centerx, zona.y + 13)))
+    screen.blit(aviso, aviso.get_rect(center=(zona.centerx, zona.y + 32)))
+
+
+def controles_libres():
+    return (animacion_vertido is None and animacion_batido is None
+            and animacion_servir is None and not servicio_completado
+            and animacion_reaccion is None)
+
+
+def ejecutar_accion(nombre):
+    """Único punto de entrada para teclado y clic, con idénticas reglas."""
+    if nombre not in botones:
+        return False
+    # La pulsación se muestra incluso si la acción no cumple requisitos.
+    # El clic y el teclado pasan exactamente por este mismo controlador.
+    botones_pulsados_hasta[nombre] = pygame.time.get_ticks() + BOTON_PRESION_MS
+    if not controles_libres():
+        return False
+
+    if nombre == "echar":
+        if mezcla_batida or cola_bebidas.obtener_actual() is None:
+            return False
+        echar_ingrediente()
+    elif nombre == "batir":
+        if not mezcla or mezcla_batida:
+            return False
+        iniciar_batido()
+    elif nombre == "servir":
+        if not mezcla_batida:
+            return False
+        iniciar_servir()
+
+    return True
+
+
+def reiniciar_turno():
+    """ESC reinicia el turno terminado; el escenario normal se restaura al quitar la reacción."""
+    global animacion_vertido, animacion_batido, animacion_servir
+    global mezcla_batida, servicio_completado, coctelera_x
+    global animacion_reaccion, puntuacion_ultima_mezcla
+
+    if (animacion_reaccion is None or
+            not animacion_reaccion.terminada(pygame.time.get_ticks())):
+        return False
+
+    sonido_vertido.stop()
+    sonido_batido.stop()
+    sonido_servir.stop()
+    animacion_vertido = None
+    animacion_batido = None
+    animacion_servir = None
+    animacion_reaccion = None
+    fuentes = globals().get('fuentes_batido')
+    if hasattr(fuentes, 'clear'):
+        fuentes.clear()
+    mezcla.clear()
+    mezcla_batida = False
+    servicio_completado = False
+    coctelera_x = COCTELERA_X_INICIAL
+    puntuacion_ultima_mezcla = None
+    cola_bebidas.frente = primera_bebida
+    for nombre in botones_pulsados_hasta:
+        botones_pulsados_hasta[nombre] = 0
+    return True
+
+
 def draw_scene():
-
-    screen.blit(background, (0, 0))
-
-    # Objetos que caen y líquido: detrás de las imágenes
-    draw_liquido()
-    draw_objeto_cayendo()
-
+    now=pygame.time.get_ticks()
+    r=animacion_reaccion
+    destroyed=r is not None and r.destruido(now)
+    scene=background_destroyed if destroyed else background
+    bar=barra_destruida if destroyed else barra_normal
+    # 1. Escenario y estantes. Las botellas originales no se duplican tras la explosión.
+    screen.blit(scene,(0,0))
+    if not destroyed:
+        draw_bottles(shelves=True)
+    if r is not None:
+        r.fondo_efectos(screen,now)
+    # 2. Jonathan completo; su cuerpo puede subir o caer libremente.
+    mouth=draw_bartender()
+    # 3. El mostrador tapa el cuerpo por oclusión real. UI y utilería por delante.
+    screen.blit(bar,(0,BAR_Y))
     draw_bafle()
-    draw_bottles()
-    draw_bartender()
-    draw_coctelera()
-    # Botella animada: delante de Jonathan
-    draw_bottle_animation()
-
-    draw_lighting()
+    if not destroyed:
+        draw_bottles(shelves=False)
+        draw_liquido()
+        draw_objeto_cayendo()
+        draw_coctelera()
+        draw_bottle_animation()
+        draw_lighting()
+    # 4. Efectos frontales, vibración de escena y HUD fijo.
+    if r is not None:
+        r.dibujar_frente(screen,now)
+        dx,dy=r.vibracion(now)
+        if dx or dy:
+            zone=pygame.Rect(0,0,WIDTH,UI_Y)
+            copy=screen.subsurface(zone).copy()
+            screen.set_clip(zone)
+            screen.blit(scene,(0,0))
+            screen.blit(copy,(dx,dy))
+            screen.set_clip(None)
+        r.overlay(screen,now,"flash")
+    # Restituir franja de controles en todas las reacciones, salvo flash total.
+    screen.blit(background.subsurface((0,UI_Y,WIDTH,HEIGHT-UI_Y)),(0,UI_Y))
     draw_buttons()
+    mostrar_resultado()
+    if r is not None and r.tipo=="explosion" and 740<=r.elapsed(now)<825:
+        r.overlay(screen,now,"flash")
 
 
 # =====================================
 # BUCLE PRINCIPAL
 # =====================================
-reproducir_siguiente()
-running = True
+primera_bebida = cola_bebidas.frente
 
-while running:
+def run():
+    global cancion_pendiente
+    reproducir_siguiente()
+    running = True
 
-    for event in pygame.event.get():
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
 
-        if event.type == pygame.QUIT:
-            running = False
+            elif event.type == MUSIC_END:
+                if musica_pausada:
+                    cancion_pendiente = True
+                else:
+                    reproducir_siguiente()
 
-        if event.type == MUSIC_END:
-            reproducir_siguiente()
+            elif event.type == pygame.KEYDOWN and not getattr(event, "repeat", 0):
+                if event.key == pygame.K_SPACE:
+                    # Solo acción de Pygame; no tiene foco HTML ni scroll.
+                    alternar_musica()
+                elif event.key == pygame.K_ESCAPE:
+                    reiniciar_turno()
+                elif event.key == pygame.K_z:
+                    ejecutar_accion("echar")
+                elif event.key == pygame.K_x:
+                    if ejecutar_accion("batir"):
+                        fuentes_batido.add("teclado")
+                elif event.key == pygame.K_c:
+                    ejecutar_accion("servir")
+                elif controles_libres():
+                    if event.key == pygame.K_RIGHT:
+                        cola_bebidas.siguiente()
+                    elif event.key == pygame.K_LEFT:
+                        cola_bebidas.anterior()
 
-        if event.type == pygame.KEYDOWN:
+            elif event.type == pygame.KEYUP and event.key == pygame.K_x:
+                fuentes_batido.discard("teclado")
 
-            if (
-                animacion_vertido is None
-                and animacion_batido is None
-                and animacion_servir is None
-            ):
-                if event.key == pygame.K_RIGHT:
-                    cola_bebidas.siguiente()
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                fuentes_batido.discard("raton")
 
-                elif event.key == pygame.K_LEFT:
-                    cola_bebidas.anterior()
+            elif event.type == pygame.WINDOWFOCUSLOST:
+                fuentes_batido.clear()
 
-        if event.type == pygame.MOUSEBUTTONDOWN:
-
-            if (
-                event.button == 1
-                and animacion_vertido is None
-                and animacion_batido is None
-                and animacion_servir is None
-            ):
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 for nombre, boton in botones.items():
-
                     if boton.collidepoint(event.pos):
+                        if ejecutar_accion(nombre) and nombre == "batir":
+                            fuentes_batido.add("raton")
+                        break
 
-                        if nombre == "echar":
-                            if mezcla_batida == False:
-                                echar_ingrediente()
+        actualizar_animacion()
+        actualizar_batido()
+        actualizar_servir()
+        draw_scene()
+        pygame.display.flip()
+        clock.tick(60)
 
-                        elif nombre == "batir":
-                            iniciar_batido()
+    pygame.quit()
 
-                        elif nombre == "servir":
-                            iniciar_servir()
-    actualizar_animacion()
-    actualizar_batido()
-    actualizar_servir()
-    draw_scene()
-
-    pygame.display.flip()
-
-    clock.tick(60)
-
-
-pygame.quit()
-sys.exit()
+if __name__ == "__main__":
+    run()
