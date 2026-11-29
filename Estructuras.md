@@ -1,4 +1,4 @@
-# Arquitectura de Software: Estructuras de Datos del Sistema
+# Estructuras de Datos del Sistema
 
 El juego **Jonathan Hasta La Última Copa** implementa diferentes estructuras de datos para administrar la música, almacenar los ingredientes de las mezclas, consultar sus propiedades y compatibilidades, navegar por la interfaz y determinar las reacciones de Jonathan.
 
