@@ -96,3 +96,7 @@ compatibilidad = {
         "CocaCola": 90, "cariñoso": 80, "TasaHielo": 90, "Limones": 60
     }
 }
+
+from structures import Grafo   # ajusta la ruta según dónde esté structures.py
+
+grafo_compatibilidad = Grafo.desde_matriz(compatibilidad)

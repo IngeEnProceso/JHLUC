@@ -1,6 +1,5 @@
 from data.ingredientes import ingredientes
-from data.compatibilidad import compatibilidad
-
+from data.compatibilidad import grafo_compatibilidad
 
 def calcular_propiedades(mezcla):
     propiedades = {
@@ -43,10 +42,12 @@ def calcular_compatibilidad(mezcla):
 
     for i in range(len(mezcla)):
         for j in range(i + 1, len(mezcla)):
-            ingrediente1 = mezcla[i]
-            ingrediente2 = mezcla[j]
+            peso = grafo_compatibilidad.obtener_peso(mezcla[i], mezcla[j])
 
-            total += compatibilidad[ingrediente1][ingrediente2]
+            if peso is None:   # no hay arista entre esos ingredientes
+                peso = 0
+
+            total += peso
             parejas += 1
 
     if parejas == 0:

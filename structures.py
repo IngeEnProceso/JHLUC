@@ -93,3 +93,45 @@ class ColaCircular:
 
     def esta_vacia(self):
         return self.frente is None
+
+class Grafo:
+    """Grafo no dirigido y ponderado (lista de adyacencia). Permite bucles."""
+
+    def __init__(self):
+        self.adyacencia = {}  # {vertice: {vecino: peso}}
+
+    def agregar_vertice(self, vertice):
+        if vertice not in self.adyacencia:
+            self.adyacencia[vertice] = {}
+
+    def agregar_arista(self, a, b, peso):
+        self.agregar_vertice(a)
+        self.agregar_vertice(b)
+        self.adyacencia[a][b] = peso
+        self.adyacencia[b][a] = peso  # no dirigido (si a == b, es el mismo bucle)
+
+    def existe_arista(self, a, b):
+        return a in self.adyacencia and b in self.adyacencia[a]
+
+    def obtener_peso(self, a, b):
+        if not self.existe_arista(a, b):
+            return None
+        return self.adyacencia[a][b]
+
+    def vecinos(self, vertice):
+        return self.adyacencia.get(vertice, {})
+
+    def vertices(self):
+        return list(self.adyacencia.keys())
+
+    @staticmethod
+    def desde_matriz(matriz):
+        """Construye el grafo a partir de un diccionario de diccionarios."""
+        grafo = Grafo()
+        for a, fila in matriz.items():
+            grafo.agregar_vertice(a)
+            for b, peso in fila.items():
+                if grafo.existe_arista(a, b) and grafo.obtener_peso(a, b) != peso:
+                    raise ValueError(f"Compatibilidad asimétrica: {a}-{b}")
+                grafo.agregar_arista(a, b, peso)
+        return grafo
