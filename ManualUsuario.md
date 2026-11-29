@@ -1,29 +1,55 @@
 # Manual de Usuario: Jonathan Hasta La Última Copa
 
-Bienvenido a **Jonathan Hasta La Última Copa**, un simulador arcade interactivo de coctelería desarrollado en Python utilizando la librería Pygame. Toma el control de la barra y prepara las combinaciones más sorprendentes para Jonathan.
+Bienvenido al manual de usuario de **Jonathan Hasta La Última Copa**, un juego desarrollado en Python con Pygame, en el cual tomas el control de una cantina donde podrás seleccionar y combinar distintas bebidas bastante conocidas, batirlas y servirlas para darle de beber a Jonathan y descubrir cuál será su reacción. El objetivo es experimentar con diferentes ingredientes, preparar mezclas y observar las reacciones que tendrá Jonathan al probarlas.
 
-## Interfaz y Controles del Juego
+## Instalación y ejecución
 
-El juego cuenta con un panel inferior interactivo compuesto por tres botones principales, el botón de “Echar”, con el que también se puede interactuar usando Z, este va a añadir el ingrediente seleccionado a la coctelera, el botón de “Batir”, con el que también se puede interactuar usando X, este va a empezar la animación de batir y no podrán echarse más ingredientes, por último “Servir”, que también puede hacerse con C, esto lleva la bebida servida a Jonathan y activa la animación del momento, al presionar cualquiera hay una retroalimentación visual donde se ve claramente que botón está presionado.
+Para ejecutar esta versión preliminar del juego, debes abrir una terminal dentro de la carpeta del proyecto e instalar las dependencias necesarias utilizando el archivo `requirements.txt`.
 
-## Instrucciones Paso a Paso para el Servicio
+**1. Instalar los requisitos:**
 
-### Paso 1: Selección e Inclusión de Ingredientes
-* Revisa la bebida activa que resalta sobre las demás y elige la que consideras deberías echar.
-* Presiona **Echar**. La botella correspondiente se acercará y se servirá en la coctelera.
-* **Objetos Especiales:** Si agregas **Limones** o **Hielo**, se depositarán dentro del coctel y modificarán su temperatura y sabor.
-### Paso 2: El Arte del Batido
-* Mantén presionado o pulsa el botón **Batir**. La coctelera pasará instantáneamente a un estado cerrado, escucharás cómo se bate el contenido, esta fase es breve, intenta no batir demasiado.
-### Paso 3: Servir y Evaluar
-* Cuando la mezcla esté lista, pulsa **Servir**. 
-* La coctelera abierta se deslizará y se servirá
-* La copa de servicio ascenderá y Jonathan va a tomar, aquí verás la reacción de Jonathan, una de las animaciones; puede congelarse, levitar o quizá to
+```bash
+py -m pip install -r requirements.txt
+```
 
----
+**2. Ejecutar el juego:**
 
-## 🎵 Ambiente y Audio
-* El bar está equipado con un parlante (**Bafle**) lateral animado. Mientras la música suena, el bafle se expandirá armónicamente e irradiará ondas sonoras usando curvas de opacidad según los pulsos del ritmo musical procesados desde el archivo `rhythm.json`.
-* Las luces del bar (`LucesBar`) reaccionan de forma aditiva y dinámica en perfecta sincronía con la pista de audio actual.
+Una vez finalizada la instalación, ejecuta el siguiente comando para abrir la ventana del juego:
+
+```bash
+py main.py
+```
+
+## Controles
+
+El juego cuenta con controles mediante teclado y ratón para facilitar la interacción con los diferentes elementos de la cantina.
+
+| Acción | Teclado | Ratón |
+|---|---|---|
+| Desplazarse entre ingredientes | Flechas izquierda y derecha | — |
+| Echar ingrediente | Z | Clic izquierdo |
+| Batir | X | Clic izquierdo |
+| Servir | C | Clic izquierdo |
+| Reiniciar después de servir | ESC | — |
+| Detener la música | ESPACIO | — |
+
+Al presionar los botones de la interfaz también recibirás una respuesta visual que permite identificar la acción seleccionada.
+
+## ¿Cómo jugar?
+
+1. **Seleccionar ingredientes:** Utiliza las flechas izquierda y derecha para recorrer las 14 bebidas y 2 adiciones especiales. El ingrediente seleccionado se resaltará.
+
+2. **Echar:** Presiona **Z** o haz clic en **Echar** para añadir el ingrediente a la coctelera. Puedes repetir ingredientes y agregar tantos como quieras.
+
+3. **Batir:** Presiona **X** o haz clic en **Batir**. Ten cuidado con el tiempo que mantienes presionada la acción, ¡podrías sobrebatir la mezcla!
+
+4. **Servir:** Presiona **C** o haz clic en **Servir** para que Jonathan pruebe la mezcla y muestre su reacción.
+
+5. **Reiniciar:** Después de servir, presiona **ESC** para comenzar nuevamente.
+
+**¡Experimenta con diferentes mezclas y descubre las reacciones de Jonathan!**
+
+## ¡A experimentar!
 
 
 
