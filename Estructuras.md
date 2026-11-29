@@ -173,10 +173,3 @@ En el mejor caso, si el resultado se encuentra en la primera decisión, el recor
 
 En esta implementación, las condiciones se organizan principalmente como una cadena de decisiones por prioridad, por lo que no se debe asumir que el recorrido es necesariamente O(log n).
 
----
-
-## Conclusión
-
-Las estructuras de datos seleccionadas responden a necesidades específicas del funcionamiento del juego. La cola permite organizar la reproducción musical; el grafo representa las relaciones de compatibilidad; el arreglo dinámico almacena los ingredientes de cada mezcla; la lista doblemente enlazada circular permite navegar por la cantina; los diccionarios organizan las propiedades de los ingredientes; y el árbol binario de decisión determina las reacciones de Jonathan.
-
-La combinación de estas estructuras permite distribuir las responsabilidades del sistema, mantener organizada la información y realizar las operaciones necesarias de manera eficiente.
