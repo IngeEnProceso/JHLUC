@@ -58,3 +58,14 @@ Las pruebas de transparencia requieren Pillow, NumPy y SciPy, opcionales para re
 ## Asset adicional integrado
 
 - `jonathan_vomito_sheet.png`: hoja de 4 cuadros (náusea, chorro, impacto, exhausto) usada para reemplazar la reacción de vómito anterior.
+
+## Árbol binario y grafo de compatibilidad
+
+Esta versión conserva el grafo no dirigido y ponderado de compatibilidad del proyecto. `game.py` lo consulta para calcular la puntuación; `logica_reacciones.py` usa un árbol binario de decisión para escoger la animación, tanto después de beber como al sobrebatir. No se alteraron las reglas ni el motor visual.
+
+```bash
+python demo_arbol.py
+python -m unittest discover -s tests -v
+```
+
+Consulta [ARBOL_BINARIO.md](ARBOL_BINARIO.md) para ver la estructura y las complejidades.

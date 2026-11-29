@@ -862,7 +862,8 @@ def actualizar_batido():
         servicio_completado = True
         mezcla_batida = False
         puntuacion_ultima_mezcla = None
-        animacion_reaccion = ReaccionVisual("explosion", pygame.time.get_ticks(), banco_reacciones)
+        tipo = elegir_reaccion(mezcla, None, None, sobrebatido=True)
+        animacion_reaccion = ReaccionVisual(tipo, pygame.time.get_ticks(), banco_reacciones)
         fuentes_batido.clear()
     elif estado == "listo":
         sonido_batido.stop()

@@ -135,3 +135,42 @@ class Grafo:
                     raise ValueError(f"Compatibilidad asimétrica: {a}-{b}")
                 grafo.agregar_arista(a, b, peso)
         return grafo
+
+
+class NodoDecision:
+    """Nodo interno con dos hijos (sí/no), o una hoja con un resultado."""
+
+    def __init__(self, nombre, condicion=None, izquierda=None, derecha=None, resultado=None):
+        if resultado is None:
+            if not callable(condicion) or izquierda is None or derecha is None:
+                raise ValueError("Una decisión necesita una condición y dos hijos")
+        elif any(x is not None for x in (condicion, izquierda, derecha)):
+            raise ValueError("Una hoja no puede tener condición ni hijos")
+        self.nombre = nombre
+        self.condicion = condicion
+        self.izquierda = izquierda
+        self.derecha = derecha
+        self.resultado = resultado
+
+    @classmethod
+    def hoja(cls, resultado):
+        return cls(resultado, resultado=resultado)
+
+    def es_hoja(self):
+        return self.resultado is not None
+
+
+class ArbolBinarioDecision:
+    """Recorre una sola rama por decisión, desde la raíz hasta una hoja."""
+
+    def __init__(self, raiz):
+        self.raiz = raiz
+
+    def evaluar(self, contexto, recorrido=None):
+        nodo = self.raiz
+        while not nodo.es_hoja():
+            cumple = bool(nodo.condicion(contexto))
+            if recorrido is not None:
+                recorrido.append((nodo.nombre, cumple))
+            nodo = nodo.izquierda if cumple else nodo.derecha
+        return nodo.resultado
