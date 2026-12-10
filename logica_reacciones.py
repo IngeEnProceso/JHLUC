@@ -1,11 +1,11 @@
 """Árbol binario de decisión para las nueve reacciones del juego."""
 from structures import NodoDecision, ArbolBinarioDecision
 ETIQUETAS = {
-    'rayo': '¡ELECTROCUTADO!', 'fantasma': '¡SE LE SALIÓ EL ALMA!',
-    'explosion': '¡MEZCLA EXPLOSIVA!', 'fuego': '¡ESCUPIÓ FUEGO!',
-    'congelado': '¡SE CONGELÓ!', 'vomito': '¡NO LO AGUANTÓ!',
-    'desmayo': '¡FUERA DE COMBATE!', 'gusto': '¡DELICIOSO!',
-    'celestial': '¡ÉXTASIS CELESTIAL!',
+    'rayo': '¡ELECTRIZANTE!', 'fantasma': '¡ALMA EN FUGA!',
+    'explosion': '¡KABOOM!', 'fuego': '¡¿ESE ES UN DRAGÓN?!',
+    'congelado': '¡BAJO CERO!', 'vomito': '¡QUE ESPANTO!',
+    'desmayo': '¡KNOCK OUT!', 'gusto': '¡EXQUISITO!',
+    'celestial': '¡DE OTRO MUNDO!',
 }
 BATIDO_NORMAL_MS = 2000
 SOBREBATIDO_MS = 5000
@@ -22,8 +22,8 @@ def construir_arbol_reacciones():
         ("¿Sobrebatido?", lambda c: c['sobrebatido'], 'explosion'),
         ("¿Sin ingredientes distintos del hielo?", lambda c: not c['nombres'], 'congelado'),
         ("¿Baileys y limón?", lambda c: {'Baileys', 'Limones'} <= c['nombres'], 'vomito'),
-        ("¿Tres hielos o frialdad >= 3.6?",
-         lambda c: c['hielos'] >= 3 or c['propiedades']['Frialdad'] >= 3.6, 'congelado'),
+        ("¿Tres hielos o Frescura >= 3.6?",
+         lambda c: c['hielos'] >= 3 or c['propiedades']['Frescura'] >= 3.6, 'congelado'),
         ("¿Puntuación >= 93?", lambda c: c['puntuacion'] >= UMBRAL_CELESTIAL, 'celestial'),
         ("¿Four Loko y Smirnoff Tamarindo?",
          lambda c: {'FourLoko', 'SmirnoffTamarindo'} <= c['nombres'], 'rayo'),

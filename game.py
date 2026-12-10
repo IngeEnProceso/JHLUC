@@ -7,8 +7,8 @@ def calcular_propiedades(mezcla):
         "Dulzor": 0,
         "Acidez": 0,
         "Efervescencia": 0,
-        "Frialdad": 0,
-        "Sabor": 0
+        "Frescura": 0,
+        "Intensidad": 0
     }
 
     if not mezcla:
@@ -27,7 +27,7 @@ def calcular_propiedades(mezcla):
 
 def calcular_equilibrio(propiedades):
     # Excluimos "Sabor" (dominancia) para evaluar solo el balance sensorial real
-    claves_sensoriales = ["Fuerza", "Dulzor", "Acidez", "Efervescencia", "Frialdad"]
+    claves_sensoriales = ["Fuerza", "Dulzor", "Acidez", "Efervescencia", "Frescura"]
     valores = [propiedades[k] for k in claves_sensoriales]
 
     distancia = sum((valor - 2.5) ** 2 for valor in valores) / len(valores)
@@ -74,4 +74,3 @@ def calcular_puntuacion(mezcla, propiedades):
     )
 
     return puntuacion
-
